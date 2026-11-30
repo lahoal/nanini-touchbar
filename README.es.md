@@ -26,7 +26,7 @@ Un loop de 12 segundos al estilo de los compañeros de los JRPG: respira todo el
 | ![](previews/design.gif) | **App de diseño**: boina | `apps.json` → `diseno`, o una pestaña de Penpot, Figma o Canva |
 | ![](previews/writing.gif) | **Escritura u oficina**: lápiz detrás de la oreja | `apps.json` → `escritura`, o una pestaña de Google Docs |
 | ![](previews/chat.gif) | **Chat**: globo escribiendo | `apps.json` → `chat` |
-| ![](previews/games.gif) | **Juego o launcher**: control en las manos | `apps.json` → `juegos` |
+| ![](previews/games.gif) | **Juego o launcher**: un control de videojuegos | `apps.json` → `juegos` |
 | ![](previews/video.gif) | **Video**: palomitas | `apps.json` → `video`, o una pestaña de YouTube, Netflix o Twitch |
 | ![](previews/microphone.gif) | **Micrófono en uso**: audífonos | CoreAudio |
 | ![](previews/video-call.gif) | **Cámara en uso**: audífonos y corbata | CoreMediaIO |
@@ -50,7 +50,7 @@ Cuando dos cosas quieren el mismo lugar, una prioridad fija decide (tablas `POSE
 
 - Pose: saludo > dormido (noche o inactivo) > música > cansado > lengua afuera > confundido > mirando al frente (juegos, video, cámara) > idle
 - Cabeza: audífonos > fecha especial > boina > lápiz > gorro de dormir
-- Manos y lados: control > palomitas > café
+- Regazo y lados: control > palomitas > café
 - Arriba a la derecha: signo de pregunta > rayo > pila > zzz > notas > globo
 
 Los accesorios de la cabeza vienen dibujados para cada forma de moverse (idle, dormido, música, quieto), así siguen a la cabeza cuando respira o mira a un lado.

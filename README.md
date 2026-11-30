@@ -26,7 +26,7 @@ A 12-second loop in the style of JRPG companions: it breathes the whole time, lo
 | ![](previews/design.gif) | **Design app**: beret | `apps.json` → `diseno`, or a Penpot, Figma or Canva tab |
 | ![](previews/writing.gif) | **Writing or office app**: pencil behind the ear | `apps.json` → `escritura`, or a Google Docs tab |
 | ![](previews/chat.gif) | **Chat app**: typing bubble | `apps.json` → `chat` |
-| ![](previews/games.gif) | **Game or launcher**: gamepad in its paws | `apps.json` → `juegos` |
+| ![](previews/games.gif) | **Game or launcher**: a gamepad | `apps.json` → `juegos` |
 | ![](previews/video.gif) | **Watching video**: popcorn | `apps.json` → `video`, or a YouTube, Netflix or Twitch tab |
 | ![](previews/microphone.gif) | **Microphone in use**: headset | CoreAudio |
 | ![](previews/video-call.gif) | **Camera in use**: headset and tie | CoreMediaIO |
@@ -50,7 +50,7 @@ When two things want the same spot, a fixed priority decides (the `POSES` and `Z
 
 - Pose: greeting > asleep (late night or idle) > music > tired > tongue out > puzzled > facing forward (games, video, camera) > idle
 - Head: headset > special date > beret > pencil > nightcap
-- Paws and sides: gamepad > popcorn > coffee
+- Lap and sides: gamepad > popcorn > coffee
 - Top right: question mark > lightning bolt > battery > zzz > notes > bubble
 
 Head accessories are drawn for each way the head moves (idle, asleep, music, still), so they follow the head as it breathes or turns.

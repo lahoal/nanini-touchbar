@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.1 — 2026-11-30
+
+- The front paws are no longer always visible. They only come out for a gesture: the wave (greeting, triple tap) and the paw tapping along with music. At rest the close-up shows the chest ruff instead.
+
 ## v1.1.0 — 2026-11-29
 
 ### Close-up

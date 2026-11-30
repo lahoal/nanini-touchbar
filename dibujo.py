@@ -139,8 +139,8 @@ def ojos_anime(d, ex_i, ex_d, ey, p, w=5, h=5):
             punto(d, px0 + 2 if px0 + 2 < ex + w else px0 - 1, ey + h - 2, C["h"])  # chispa chica
 
 def sentado(p, cx=CX, anime=1):
-    """El gato sentado, en primer plano: cabeza grande, pecho con melena y las dos manitos apoyadas abajo
-    (las ancas quedan fuera del cuadro). Devuelve la figura y (hx, hy): centro de la cara y parte de arriba de la cabeza."""
+    """El gato sentado, en primer plano: cabeza grande y pecho con melena (las ancas quedan fuera del cuadro).
+    Las manitos no se ven en reposo: solo aparecen con un gesto (saludar, marcar el ritmo). Devuelve la figura y (hx, hy): centro de la cara y parte de arriba de la cabeza."""
     b, g = p["bob"], p["giro"]
     R = 11  # radio de la cabeza (9 en el plano general de v1.0)
     hx = cx + g
@@ -159,10 +159,6 @@ def sentado(p, cx=CX, anime=1):
     d.ellipse([cx - 10, 14 + b, cx + 10, 34], fill=C["w"])   # pecho
     mechones(d, cx, 23 + b / 2, 10, 9, -30, 10, paso=20)
     mechones(d, cx, 23 + b / 2, 10, 9, 170, 210, paso=20)
-    manos = capa(); dm = ImageDraw.Draw(manos)  # manitos apoyadas: capa propia para que se lea su borde sobre el pecho
-    apoyadas = [cx + 2] if p.get("pata") else [cx - 9, cx + 2]  # (la de la izquierda la dibuja manito cuando se levanta)
-    for x0 in apoyadas:
-        dm.ellipse([x0, 22, x0 + 7, 29], fill=C["w"])  # enteras, apoyadas en el borde de abajo
     cab = capa(); d = ImageDraw.Draw(cab)
     yi = b + p["oreja_i"] + (1 if g < 0 else 0)
     yd = b + p["oreja_d"] + (1 if g > 0 else 0)
@@ -173,17 +169,19 @@ def sentado(p, cx=CX, anime=1):
     d.polygon([(hx - R + 1, 12 + b), (hx - R - 3, 18 + b), (hx - 6, 19 + b)], fill=C["w"])  # mejillas peludas
     d.polygon([(hx + R - 1, 12 + b), (hx + R + 3, 18 + b), (hx + 6, 19 + b)], fill=C["w"])
     brazo = manito(cx, b, *p["pata"]) if p.get("pata") else None
-    fig = unir(cuerpo, cab, ANIME["o"] if anime else None, extra=[manos] + ([brazo[0]] if brazo else []))
+    fig = unir(cuerpo, cab, ANIME["o"] if anime else None, extra=[brazo[0]] if brazo else [])
     d = ImageDraw.Draw(fig)
     punto(d, xi, max(0, yi), C["c"]); punto(d, xd, max(0, yd), C["c"])
     d.line([(hx - 6, 7 + b), (xi + 1, yi + 3)], fill=C["p"])  # franja rosada fina dentro de la oreja
     d.line([(hx + 6, 7 + b), (xd - 1, yd + 3)], fill=C["p"])
-    dedos = [(x0, 27) for x0 in apoyadas] + ([brazo[1][:2]] if brazo and not brazo[1][2] else [])
-    for x0, y in dedos:  # tres deditos por mano: dos rayitas abajo
+    dedos = [brazo[1][:2]] if brazo and not brazo[1][2] else []
+    for x0, y in dedos:  # tres deditos: dos rayitas abajo
         for x in (x0 + 2, x0 + 5):
             punto(d, x, y + 1, C["s"])
-    # melena del pecho: mechones en V entre la barbilla y las manos, y el volumen del lado derecho
+    # melena del pecho: mechones en V bajo la barbilla y más abajo, y el volumen del lado derecho
     patron(d, cx - 2, 20 + b, ["s...s", ".s.s.", "..s.."])
+    for x in ((cx + 5,) if dedos else (cx - 5, cx + 5)):  # con la patita del ritmo abajo, ese mechón no se ve
+        patron(d, x - 2, 24 + b, ["s...s", ".s.s.", "..s.."])
     for y in range(23 + b, 30):
         if y % 4 != 0:
             punto(d, cx + 12, y, C["s"])
