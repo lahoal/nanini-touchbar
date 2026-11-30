@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.1.0 — 2026-11-29
+
+### Close-up
+
+- The cat is drawn closer, on a 52×30 px grid (was 40×30): a bigger head (radius 11, was 9), 6×6 eyes, a wider blush, and both front paws resting whole at the bottom edge. The haunches are now out of frame; the chest ruff, the shoulders and the tail stay.
+- The play/pause button is 20% narrower (48 pt, was 60) and the panel is 54 pt (was 66), so the cat gets 52 pt and the widget stays 106 pt wide.
+- Rounded corners (8 pt, continuous curve) on the whole widget, for a gentler edge against the black Touch Bar. The README previews show them on black.
+- Accessories, stars and corner icons moved to fit the bigger head and the wider frame (headphones, glasses, tie, controller, sweat, coffee, notes, zzz, chat bubble, battery, bolt, question mark, confetti).
+
+### Greeting
+
+- A triple tap on the cat now makes it wave its paw for 4 seconds. It still hides or brings back the decorative moods as before.
+- The greeting now wins over sleeping: if you wake it at night, it waves first and then goes back to sleep.
+
+### Verified
+
+- `zsh pruebas/correr.sh`: 83 tests pass (5 new: triple-tap greeting, greeting over sleep, rounded corners). "Greets when you come back from idle" reads the real idle time, so it fails if the Mac has had more than 5 minutes without input during the run (on v1.0.0 too).
+- Installed in BTT and captured on the real Touch Bar: close-up, 48 pt button and rounded corners as in the previews.
+
 ## v1.0.0 — 2026-11-28
 
 First release. Nanini is a fluffy white kitten for the Touch Bar, built on the engine of [nyan-touchbar](https://github.com/lahoal/nyan-touchbar) v1.3.0.

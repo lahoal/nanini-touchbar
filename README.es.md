@@ -20,7 +20,7 @@ Un loop de 12 segundos al estilo de los compañeros de los JRPG: respira todo el
 
 | | Estado | Cómo se detecta |
 |---|---|---|
-| ![](previews/greeting.gif) | **Vuelves al Mac**: te saluda con la manito unos segundos | Después de 5 min sin teclado ni mouse, o al despertar la pantalla |
+| ![](previews/greeting.gif) | **Hola**: te saluda con la manito unos segundos | Después de 5 min sin teclado ni mouse, al despertar la pantalla o cuando lo tocas 3 veces |
 | ![](previews/music.gif) | **Música sonando**: ojitos felices, cabecea y golpea el suelo con la patita al ritmo | Variable de BTT `BTTCurrentlyPlaying` |
 | ![](previews/terminal.gif) | **Terminal, editor o herramienta de desarrollo**: lentes de hacker y fondo matrix | `apps.json` → `terminal` |
 | ![](previews/design.gif) | **App de diseño**: boina | `apps.json` → `diseno`, o una pestaña de Penpot, Figma o Canva |
@@ -48,7 +48,7 @@ Los accesorios se combinan: con música y la terminal al frente, Nanini sale con
 
 Cuando dos cosas quieren el mismo lugar, una prioridad fija decide (tablas `POSES` y `ZONAS` en `generar.py`, que se copian tal cual al plugin):
 
-- Pose: dormido (noche o inactivo) > saludo > música > cansado > lengua afuera > confundido > mirando al frente (juegos, video, cámara) > idle
+- Pose: saludo > dormido (noche o inactivo) > música > cansado > lengua afuera > confundido > mirando al frente (juegos, video, cámara) > idle
 - Cabeza: audífonos > fecha especial > boina > lápiz > gorro de dormir
 - Manos y lados: control > palomitas > café
 - Arriba a la derecha: signo de pregunta > rayo > pila > zzz > notas > globo
@@ -65,11 +65,11 @@ El mismo de nyan-touchbar: a la derecha del gato hay un botón ancho; el cielo y
 - Usa las teclas de media del sistema, así que controla lo que esté sonando.
 - Cuando cambia el mood, unos destellos cruzan el panel hacia la cabeza del gato.
 
-El widget mide 106 pt: gato de 40 y panel de 66.
+El widget mide 106 pt: gato de 52 (en primer plano, más cerca de su cara) y panel de 54, con un botón de 48. Tiene las esquinas redondeadas (8 pt) para fundirse con el negro de la Touch Bar.
 
 ## Ocultar un mood con triple toque
 
-Toca al gato 3 veces seguidas para ocultar los moods decorativos que estén a la vista (café, palomitas, globo de chat y fechas especiales) hasta su próxima ocurrencia. Otro triple toque, sin nada que ocultar, los devuelve. Cada toque hace vibrar suave el trackpad y el triple toque, fuerte, con chispas. Los descartes se guardan en `~/Library/Application Support/Nanini/descartados.json`.
+Toca al gato 3 veces seguidas y te saluda con la manito. El triple toque además oculta los moods decorativos que estén a la vista (café, palomitas, globo de chat y fechas especiales) hasta su próxima ocurrencia. Otro triple toque, sin nada que ocultar, los devuelve. Cada toque hace vibrar suave el trackpad y el triple toque, fuerte, con chispas. Los descartes se guardan en `~/Library/Application Support/Nanini/descartados.json`.
 
 ## Qué apps activan cada mood
 
@@ -106,7 +106,7 @@ Estados: `saludo`, `musica`, `terminal`, `diseno`, `escritura`, `chat`, `juegos`
 
 ## Modificar
 
-- `dibujo.py`: el gato, sus poses y los accesorios, dibujados con código (Python 3 + Pillow) en una grilla de 40×30 px a escala ×2; el panel de media, en 44×20 a ×3.
+- `dibujo.py`: el gato, sus poses y los accesorios, dibujados con código (Python 3 + Pillow) en una grilla de 52×30 px a escala ×2; el panel de media, en 36×20 a ×3.
 - `generar.py`: las reglas (poses, familias, zonas), las tiras de sprites (96 cuadros para el gato, 12 para el panel) y las vistas de `previews/`. Embebe todo en `Nanini.swift` a partir de `Nanini.swift.in`. Edita la plantilla o los scripts, nunca `Nanini.swift` directamente:
 
 ```bash

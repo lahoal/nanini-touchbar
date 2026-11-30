@@ -12,7 +12,7 @@ import IOKit
 import IOKit.ps
 import Network
 
-// Tiras PNG en base64. Gato: 96 cuadros de 80x60 px (40x30 pt). Panel y transitorias: 12 cuadros.
+// Tiras PNG en base64. Gato: 96 cuadros de 104x60 px (52x30 pt). Panel y transitorias: 12 cuadros.
 // El número de cuadros sale del ancho de la tira y del ancho de la capa que la muestra.
 private let sprites: [String: String] = [
 /*SPRITES*/
@@ -105,13 +105,17 @@ class Nanini: NSObject, BTTPluginInterface {
 
     private lazy var tecla: (Int) -> Void = { [weak self] in self?.teclaMedia($0) }
 
-    // Medidas en pt: gato de 40 y panel de 66, con un botón de 60 que parte 3 pt adentro.
-    private let anchoGato: CGFloat = 40, anchoPanel: CGFloat = 66
+    // Medidas en pt: gato de 52 (primer plano) y panel de 54, con un botón de 48 que parte 3 pt adentro.
+    // Esquinas redondeadas de 8 pt: el widget se funde con el negro de la Touch Bar.
+    private let anchoGato: CGFloat = 52, anchoPanel: CGFloat = 54, radio: CGFloat = 8
 
     private lazy var viewController: NSViewController = {
         let vc = NSViewController()
         let v = VistaToques(frame: NSRect(x: 0, y: 0, width: anchoGato + anchoPanel, height: 30))
         v.wantsLayer = true
+        v.layer?.cornerRadius = radio
+        v.layer?.cornerCurve = .continuous
+        v.layer?.masksToBounds = true
         v.translatesAutoresizingMaskIntoConstraints = false
         v.widthAnchor.constraint(equalToConstant: anchoGato + anchoPanel).isActive = true
         v.heightAnchor.constraint(equalToConstant: 30).isActive = true
@@ -294,17 +298,19 @@ class Nanini: NSObject, BTTPluginInterface {
         }
     }
 
-    /// Cada toque vibra suave; el tercero seguido oculta los moods descartables a la vista, o los devuelve si no hay.
+    /// Cada toque vibra suave; el tercero seguido hace que el gato salude con la manito y además oculta los moods
+    /// descartables a la vista, o los devuelve si no hay.
     private func tocarGato() {
         let ahora = Date()
         toques = toques.filter { ahora.timeIntervalSince($0) < 0.8 } + [ahora]
         guard toques.count >= 3 else { vibrador.pulso(fuerte: false); return }
         toques = []
+        saludoHasta = ahora.addingTimeInterval(4)
         leerDescartes()
         let visibles = estado.intersection(descartables).filter { descartados[$0] != ocurrencia($0, ahora) }
         if !visibles.isEmpty { for m in visibles { descartados[m] = ocurrencia(m, ahora) } }
         else if !descartados.isEmpty { descartados = [:] }
-        else { vibrador.pulso(fuerte: false); return }
+        else { vibrador.pulso(fuerte: false); actualizarEstado(); return }
         guardarDescartes()
         vibrador.pulso(fuerte: true)
         unaVez("destello", 12)
@@ -346,9 +352,9 @@ class Nanini: NSObject, BTTPluginInterface {
             let inactivo = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: inputCualquiera) > 300
             if inactivo { e.insert("inactivo") } else if inactivoAntes { saludoHasta = Date().addingTimeInterval(4) }
             inactivoAntes = inactivo
-            if let s = saludoHasta, Date() < s { e.insert("saludo") }
             e.formUnion(estadosDeCalendario(Date()))
         }
+        if let s = saludoHasta, Date() < s { e.insert("saludo") }  // también con estados forzados: el triple toque saluda igual
         let ahora = Date()
         // Se olvidan los descartes de ocurrencias pasadas; los de apps, solo al dejar la app (no al forzar estados).
         let vigentes = descartados.filter { m, o in

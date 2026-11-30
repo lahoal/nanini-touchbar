@@ -1,15 +1,16 @@
 """Genera los sprites de Nanini (pixel art propio) y arma Nanini.swift con ellos embebidos.
 
-Gato: grilla de 40x30 px a escala 2 (40x30 pt en la Touch Bar), tiras de 96 cuadros (idle de 12 s a 125 ms).
-Panel de media: grilla de 44x20 px a escala 3 (66x30 pt), tiras de 12 cuadros a 90 ms, igual que en nyan-touchbar.
+Gato: grilla de 52x30 px a escala 2 (52x30 pt en la Touch Bar), tiras de 96 cuadros (idle de 12 s a 125 ms).
+Panel de media: grilla de 36x20 px a escala 3 (54x30 pt), tiras de 12 cuadros a 90 ms, igual que en nyan-touchbar.
 Uso: python3 generar.py   (escribe Nanini.swift y previews/; necesita Pillow)
 """
 import base64, io, json, math, os, re
 from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GW, GH, S, N = 40, 30, 2, 96        # gato
-W, H, PS, PN = 44, 20, 3, 12        # panel (W es el ancho del panel en su grilla)
+GW, GH, S, N = 52, 30, 2, 96        # gato (primer plano: 52x30 desde v1.1)
+CX = 20                             # centro del gato en la grilla
+W, H, PS, PN = 36, 20, 3, 12        # panel (W es el ancho del panel en su grilla)
 PW = W
 NAVY, BLK, WHT, YEL = (0, 51, 102), (0, 0, 0), (255, 255, 255), (255, 230, 0)
 RAIN = [(255, 0, 0), (255, 153, 0), (255, 255, 0), (51, 255, 0), (0, 153, 255), (102, 51, 255)]
@@ -30,7 +31,7 @@ C = {'o': (38, 40, 66),
      'h': (255, 255, 255)}
 ANIME = {'o': (72, 62, 112), 'r': (250, 182, 196), 'l': (176, 160, 196)}
 FONDOS = {'cielo': ((0, 51, 102), (255, 255, 255)), 'negro': ((0, 0, 0), (90, 90, 110)), 'matrix': ((0, 12, 0), (0, 200, 50)), 'destenida': ((20, 35, 60), (150, 150, 150))}
-ESTRELLAS = [(2, 3), (34, 2), (37, 14), (5, 24), (29, 8), (38, 25), (12, 1)]
+ESTRELLAS = [(2, 3), (46, 2), (50, 15), (3, 25), (35, 10), (50, 26), (14, 1), (45, 21)]
 CONFETI = [(255, 60, 60), (255, 230, 0), (0, 200, 255), (120, 255, 80), (255, 120, 255)]
 
 
@@ -111,122 +112,119 @@ def patron(d, x0, y0, filas, cols=C):
 def oscuro(c, f=0.62):
     return tuple(int(v * f) for v in c)
 
-def ojos_anime(d, ex_i, ex_d, ey, p, w=5):
+def ojos_anime(d, ex_i, ex_d, ey, p, w=5, h=5):
     """Ojos sin delineado: iris de color (más oscuro arriba, más claro abajo), pupila grande de 2x3 y brillo encima.
     Las pupilas miran un poco hacia el centro; `mira` las mueve a un lado."""
     linea = ANIME["o"]  # párpado cerrado: línea lila suave, no negra
     for lado, (ex, iris) in enumerate(((ex_i, C["L"]), (ex_d, C["R"]))):
         if p.get("feliz"):
-            patron(d, ex, ey + 1, ["." + "x" * (w - 2) + ".", "x" + "." * (w - 2) + "x"], {"x": linea})
+            patron(d, ex, ey + (h - 1) // 2 - 1, ["." + "x" * (w - 2) + ".", "x" + "." * (w - 2) + "x"], {"x": linea})
             continue
         if p["parpado"] == 2:
-            patron(d, ex, ey + 2, ["x" + "." * (w - 2) + "x", "." + "x" * (w - 2) + "."], {"x": linea})
+            patron(d, ex, ey + (h - 1) // 2, ["x" + "." * (w - 2) + "x", "." + "x" * (w - 2) + "."], {"x": linea})
             continue
         claro = tuple(min(255, v + (255 - v) // 2) for v in iris)
         cols = {"D": oscuro(iris, 0.78), "I": iris, "C": claro}
-        filas = ["." + "D" * (w - 2) + ".", "D" * w, "I" * w, "I" * w, "." + "C" * (w - 2) + "."]
+        filas = ["." + "D" * (w - 2) + ".", "D" * w] + ["I" * w] * (h - 3) + ["." + "C" * (w - 2) + "."]
         if p["parpado"] == 1:  # medio cerrado: la piel tapa la parte de arriba
-            filas = [".....", "." + "x" * (w - 2) + "."] + filas[2:]
+            filas = ["." * w, "." + "x" * (w - 2) + "."] + filas[2:]
             cols["x"] = linea
         patron(d, ex, ey, filas, cols)
         px0 = ex + (w - 2) // 2 + (1 if lado == 0 and w % 2 else 0) + p["mira"]  # pupila de 2 de ancho
         px0 = max(ex, min(ex + w - 2, px0))
         y0 = ey + (1 if p["parpado"] == 0 else 2)
-        d.rectangle([px0, y0, px0 + 1, ey + 3], fill=C["k"])
+        d.rectangle([px0, y0, px0 + 1, ey + h - 2], fill=C["k"])
         if p["parpado"] == 0:
             punto(d, px0, ey + 1, C["h"])                                   # brillo sobre la pupila
-            punto(d, px0 + 2 if px0 + 2 < ex + w else px0 - 1, ey + 3, C["h"])  # chispa chica
+            punto(d, px0 + 2 if px0 + 2 < ex + w else px0 - 1, ey + h - 2, C["h"])  # chispa chica
 
-def sentado(p, cx=17, anime=1):
-    """El gato sentado. Devuelve la figura y (hx, hy): centro de la cara y parte de arriba de la cabeza."""
+def sentado(p, cx=CX, anime=1):
+    """El gato sentado, en primer plano: cabeza grande, pecho con melena y las dos manitos apoyadas abajo
+    (las ancas quedan fuera del cuadro). Devuelve la figura y (hx, hy): centro de la cara y parte de arriba de la cabeza."""
     b, g = p["bob"], p["giro"]
-    R = 10 if anime == 2 else 9  # radio de la cabeza
+    R = 11  # radio de la cabeza (9 en el plano general de v1.0)
     hx = cx + g
     cuerpo = capa(); d = ImageDraw.Draw(cuerpo)
     fase = [0, 1, 2, 2, 1, 0, 0, 0][(p["cola"] // 2) % 8]
-    cola = [(cx + 5, 27), (cx + 9, 28), (cx + 12, 27), (cx + 15, 26 - fase), (cx + 17, 23 - fase * 2)]
+    cola = [(cx + 11, 29), (cx + 15, 28), (cx + 18, 26 - fase), (cx + 20, 23 - fase), (cx + 21, 20 - fase * 2)]
     for n, (x, y) in enumerate(cola):  # cola gruesa hecha de bolitas de pelo, con mechones arriba
         r = 3 if n < 3 else 2
         d.ellipse([x - r, y - r, x + r, y + r], fill=C["w"])
         d.polygon([(x - 2, y - r + 1), (x - 1 + (n % 2), y - r - 1), (x + 1, y - r + 1)], fill=C["w"])
     tx, ty = cola[-1]
     d.polygon([(tx - 1, ty - 1), (tx + 2, ty - 4), (tx + 2, ty)], fill=C["w"])  # pincel de la punta
-    d.ellipse([cx - 11, 17 + b, cx + 11, 34], fill=C["w"])  # ancas
-    mechones(d, cx, 25.5 + b / 2, 11, 8.5, -60, 40)        # flanco derecho
-    mechones(d, cx, 25.5 + b / 2, 11, 8.5, 140, 240)       # flanco izquierdo
-    d.ellipse([cx - 8, 12 + b, cx + 8, 27], fill=C["w"])    # pecho
-    mechones(d, cx, 19.5 + b / 2, 8, 7.5, -30, 20, paso=25, largo=2)
-    mechones(d, cx, 19.5 + b / 2, 8, 7.5, 160, 210, paso=25, largo=2)
-    if not p.get("pata"):
-        d.ellipse([cx - 6, 26, cx - 1, 30], fill=C["w"])  # (con pata levantada la dibuja manito)
-    d.ellipse([cx + 1, 26, cx + 6, 30], fill=C["w"])
+    d.ellipse([cx - 15, 20 + b, cx + 15, 44], fill=C["w"])  # hombros (el resto del cuerpo, fuera de cuadro)
+    mechones(d, cx, 32 + b / 2, 15, 12, -70, -26)            # flanco derecho
+    mechones(d, cx, 32 + b / 2, 15, 12, 206, 250)            # flanco izquierdo
+    d.ellipse([cx - 10, 14 + b, cx + 10, 34], fill=C["w"])   # pecho
+    mechones(d, cx, 23 + b / 2, 10, 9, -30, 10, paso=20)
+    mechones(d, cx, 23 + b / 2, 10, 9, 170, 210, paso=20)
+    manos = capa(); dm = ImageDraw.Draw(manos)  # manitos apoyadas: capa propia para que se lea su borde sobre el pecho
+    apoyadas = [cx + 2] if p.get("pata") else [cx - 9, cx + 2]  # (la de la izquierda la dibuja manito cuando se levanta)
+    for x0 in apoyadas:
+        dm.ellipse([x0, 22, x0 + 7, 29], fill=C["w"])  # enteras, apoyadas en el borde de abajo
     cab = capa(); d = ImageDraw.Draw(cab)
-    yi = 0 + b + p["oreja_i"] + (1 if g < 0 else 0)
-    yd = 0 + b + p["oreja_d"] + (1 if g > 0 else 0)
-    xi, xd = hx - 7 - p["oreja_i"], hx + 7 + p["oreja_d"]
-    d.polygon([(hx - 9, 9 + b), (xi, yi + 1), (hx - 2, 5 + b)], fill=C["w"])
-    d.polygon([(hx + 9, 9 + b), (xd, yd + 1), (hx + 2, 5 + b)], fill=C["w"])
-    d.ellipse([hx - R, 4 + b - (anime == 2), hx + R, 18 + b + (anime == 2)], fill=C["w"])
-    d.polygon([(hx - R + 1, 11 + b), (hx - R - 2, 16 + b), (hx - 5, 17 + b)], fill=C["w"])
-    d.polygon([(hx + R - 1, 11 + b), (hx + R + 2, 16 + b), (hx + 5, 17 + b)], fill=C["w"])
+    yi = b + p["oreja_i"] + (1 if g < 0 else 0)
+    yd = b + p["oreja_d"] + (1 if g > 0 else 0)
+    xi, xd = hx - 8 - p["oreja_i"], hx + 8 + p["oreja_d"]
+    d.polygon([(hx - 11, 11 + b), (xi, yi + 1), (hx - 3, 6 + b)], fill=C["w"])
+    d.polygon([(hx + 11, 11 + b), (xd, yd + 1), (hx + 3, 6 + b)], fill=C["w"])
+    d.ellipse([hx - R, 4 + b, hx + R, 20 + b], fill=C["w"])
+    d.polygon([(hx - R + 1, 12 + b), (hx - R - 3, 18 + b), (hx - 6, 19 + b)], fill=C["w"])  # mejillas peludas
+    d.polygon([(hx + R - 1, 12 + b), (hx + R + 3, 18 + b), (hx + 6, 19 + b)], fill=C["w"])
     brazo = manito(cx, b, *p["pata"]) if p.get("pata") else None
-    fig = unir(cuerpo, cab, ANIME["o"] if anime else None, extra=[brazo[0]] if brazo else [])
+    fig = unir(cuerpo, cab, ANIME["o"] if anime else None, extra=[manos] + ([brazo[0]] if brazo else []))
     d = ImageDraw.Draw(fig)
     punto(d, xi, max(0, yi), C["c"]); punto(d, xd, max(0, yd), C["c"])
-    d.line([(hx - 5, 6 + b), (xi + 1, yi + 3)], fill=C["p"])  # franja rosada fina dentro de la oreja
-    d.line([(hx + 5, 6 + b), (xd - 1, yd + 3)], fill=C["p"])
-    for x in ((cx + 3, cx + 4) if p.get("pata") else (cx - 4, cx - 3, cx + 3, cx + 4)):  # dedos
-        punto(d, x, 29, C["s"])
-    punto(d, cx, 28, C["s"]); punto(d, cx, 29, C["s"])
-    # pechera: una sola fila de mechones grandes en V, y el volumen del lado derecho
-    for x in (cx - 4, cx, cx + 4):
-        patron(d, x - 2, 21 + b, ["s...s", ".s.s.", "..s.."])
-    for y in range(19 + b, 28, 1):
+    d.line([(hx - 6, 7 + b), (xi + 1, yi + 3)], fill=C["p"])  # franja rosada fina dentro de la oreja
+    d.line([(hx + 6, 7 + b), (xd - 1, yd + 3)], fill=C["p"])
+    dedos = [(x0, 27) for x0 in apoyadas] + ([brazo[1][:2]] if brazo and not brazo[1][2] else [])
+    for x0, y in dedos:  # tres deditos por mano: dos rayitas abajo
+        for x in (x0 + 2, x0 + 5):
+            punto(d, x, y + 1, C["s"])
+    # melena del pecho: mechones en V entre la barbilla y las manos, y el volumen del lado derecho
+    patron(d, cx - 2, 20 + b, ["s...s", ".s.s.", "..s.."])
+    for y in range(23 + b, 30):
         if y % 4 != 0:
-            punto(d, cx + 9, y, C["s"])
-    patron(d, cx - 9, 22 + b, ["s.", ".s"]); patron(d, cx + 6, 24 + b, [".s", "s."])  # pliegue de los flancos
+            punto(d, cx + 12, y, C["s"])
     for x, y in cola[2:4]:
         punto(d, x, y + 1, C["s"])
-    if brazo:  # almohadillas rosadas (se ven solo cuando la palma mira hacia afuera)
-        px_, py_, palma = brazo[1]
-        if palma:  # tres deditos y la almohadilla
-            patron(d, px_ - 2, py_ - 1, ["p.p.p", ".....", ".ppp."], {"p": C["p"]})
-        else:
-            punto(d, px_, py_ + 1, C["s"]); punto(d, px_ + 1, py_ + 1, C["s"])  # deditos
-    w = 6 if anime == 2 else 5
-    ojos_anime(d, hx - 1 - w, hx + 2, 7 + b, p, w)
-    for sgn in (-1, 1):  # rubor bajo la esquina de afuera de cada ojo
-        x0 = hx - w - 1 if sgn < 0 else hx + w - 1
-        patron(d, x0, 13 + b, ["rr"], {"r": ANIME["r"]})
+    if brazo and brazo[1][2]:  # la palma hacia afuera: tres deditos y la almohadilla rosada
+        px_, py_, _ = brazo[1]
+        patron(d, px_ - 3, py_ - 2, ["p.p.p", ".....", ".ppp.", ".ppp."], {"p": C["p"]})
+    w = 6
+    ojos_anime(d, hx - 1 - w, hx + 2, 8 + b, p, w, 6)
+    for x0 in (hx - 8, hx + 6):  # rubor bajo la esquina de afuera de cada ojo
+        patron(d, x0, 15 + b, ["rrr"], {"r": ANIME["r"]})
     boca = [".P.", "nkn", ".k."] if p.get("boca") else [".P.", "n.n", ".P."] if p.get("lengua") else [".P.", "n.n"]
-    patron(d, hx - 1 + g, 12 + b, boca)  # nariz y boquita (con lengua afuera cuando hace calor)
+    patron(d, hx - 1 + g, 14 + b, boca)  # nariz y boquita (con lengua afuera cuando hace calor)
     return fig, (hx, 4 + b)
 
 def manito(cx, b, gesto, fase):
     """Pata delantera levantada, como capa de la misma silueta (sin contorno propio).
-    'saludo': la pata sube por el costado y la mano se mece contra el cielo, al lado de la mejilla.
-    'toque': la patita de adelante golpea el suelo al ritmo."""
+    'saludo': la pata sube por el costado y la mano se mece al lado de la mejilla, con la palma hacia ti.
+    'toque': la manito de la izquierda golpea el suelo al ritmo."""
     im = capa(); d = ImageDraw.Draw(im)
     if gesto == "saludo":
         dx = [0, 1, 1, 0, -1, -1][fase % 6]
-        px_, py_ = cx - 11 + dx, 12 + b  # cx - 11 deja la mano entera dentro del cuadro
-        x0, y0 = cx - 8, 21 + b  # el hombro, dentro del pelo del costado
-        for k in range(5):
-            f = k / 4
-            x, y = round(x0 + (px_ + 1 - x0) * f), round(y0 + (py_ + 2 - y0) * f)
+        px_, py_ = cx - 14 + dx, 13 + b  # la mano entera queda dentro del cuadro y lejos de la esquina redondeada
+        x0, y0 = cx - 10, 24 + b  # el hombro, dentro del pelo del costado
+        for k in range(6):
+            f = k / 5
+            x, y = round(x0 + (px_ - x0) * f), round(y0 + (py_ + 3 - y0) * f)
             d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=C["w"])
         d.polygon([(x0 - 2, y0 - 1), (x0 - 5, y0 + 1), (x0 - 2, y0 + 2)], fill=C["w"])  # mechón bajo el brazo
-        d.ellipse([px_ - 3, py_ - 2, px_ + 2, py_ + 2], fill=C["w"])
+        d.ellipse([px_ - 4, py_ - 3, px_ + 3, py_ + 3], fill=C["w"])
         return im, (px_, py_, True)
     sube = [0, 1, 3, 2, 0, 0][fase % 6]
-    d.ellipse([cx - 6, 26 - sube, cx - 1, 30 - sube], fill=C["w"])
-    d.rectangle([cx - 5, 28 - sube, cx - 2, 30], fill=C["w"])
-    return im, (cx - 4, 28 - sube, False)
+    x0 = cx - 9
+    d.ellipse([x0, 22 - sube, x0 + 7, 29 - sube], fill=C["w"])
+    return im, (x0, 27 - sube, False)
 
 
 # ------------------------------------------------------------------ accesorios y fondo
 def notas(d, t, hx, hy):
-    for x, fase, col in ((33, 0, (255, 255, 255)), (37, 7, (255, 230, 0))):
+    for x, fase, col in ((42, 0, (255, 255, 255)), (47, 7, (255, 230, 0))):
         y = 20 - ((t + fase) % 22)
         patron(d, x, y, ["..X.", "..XX", "..X.X", "..X.", "XXX.", "XXX."], {"X": col})
 
@@ -253,10 +251,10 @@ def gorro(d, hx, hy):
     d.rectangle([hx + 12, max(0, hy - 2), hx + 13, max(0, hy - 2) + 1], fill=(255, 230, 0))
 
 def cafe(d, t, x):
-    patron(d, x, 22, ["oooooo.", "occcco.", "owwwwoo", "owwwwow", "owwwwoo", "oooooo."],
+    patron(d, x, 23, ["oooooo.", "occcco.", "owwwwoo", "owwwwow", "owwwwoo", "oooooo."],
            {"o": (38, 40, 66), "w": (230, 120, 90), "c": (110, 60, 30)})
     for n in range(3):
-        y = 21 - ((t // 2 + n * 2) % 7)
+        y = 22 - ((t // 2 + n * 2) % 7)
         punto(d, x + 2 + ((y + n) % 2), y, (200, 200, 220))
 
 def fondo(nombre, t):
@@ -282,17 +280,17 @@ def lapiz(d, t, hx, hy):
            {"p": C["P"], "y": AMAR, "k": (60, 60, 60)})
 
 def globo(d, t, hx, hy):
-    patron(d, 28, 1, [".WWWWWWWWW.", "WWWWWWWWWWW", "WWWWWWWWWWW", ".WWWWWWWWW.", "..WW.......", ".W........."], {"W": BLANCO})
+    patron(d, 39, 1, [".WWWWWWWWW.", "WWWWWWWWWWW", "WWWWWWWWWWW", ".WWWWWWWWW.", "..WW.......", ".W........."], {"W": BLANCO})
     for n in range(1 + (t // 3) % 3):  # «escribiendo…»
-        d.rectangle([30 + n * 3, 2, 31 + n * 3, 3], fill=(0, 51, 102))
+        d.rectangle([41 + n * 3, 2, 42 + n * 3, 3], fill=(0, 51, 102))
 
 def control(d, t, hx, hy):
     luz = (255, 60, 60) if (t // 2) % 2 else (60, 160, 255)
-    patron(d, hx - 6, 19, [".gggggggggg.", "ggwgggggbggg", "gwwwggggbgbg", "ggwgggggg.gg", ".ggg....ggg."],
+    patron(d, hx - 6, 23, [".gggggggggg.", "ggwgggggbggg", "gwwwggggbgbg", "ggwgggggg.gg", ".ggg....ggg."],
            {"g": (90, 90, 105), "w": BLANCO, "b": luz})
 
 def palomitas(d, t, hx, hy):
-    x = 33
+    x = 44
     for n in range(6):  # caja a rayas
         d.line([(x + n, 23), (x + n, 29)], fill=ROJO if n % 2 == 0 else BLANCO)
     patron(d, x, 20, ["..w.y.", ".wywww", "wwywyw"], {"w": BLANCO, "y": (255, 220, 120)})
@@ -302,26 +300,26 @@ def palomitas(d, t, hx, hy):
 
 def audifonos(d, t, hx, hy):
     BAND, CUP = (70, 70, 82), (35, 35, 46)
-    d.line([(hx - 8, hy + 3), (hx - 6, hy), (hx + 6, hy), (hx + 8, hy + 3)], fill=BAND)
-    d.rectangle([hx - 11, hy + 4, hx - 8, hy + 8], fill=CUP); d.rectangle([hx + 8, hy + 4, hx + 11, hy + 8], fill=CUP)
-    d.line([(hx + 8, hy + 8), (hx + 6, hy + 10), (hx + 3, hy + 10)], fill=BAND)  # brazo del micrófono
-    punto(d, hx + 2, hy + 10, (255, 60, 60) if (t // 3) % 2 else (150, 30, 30))
+    d.line([(hx - 10, hy + 4), (hx - 7, hy), (hx + 7, hy), (hx + 10, hy + 4)], fill=BAND)
+    d.rectangle([hx - 13, hy + 5, hx - 10, hy + 10], fill=CUP); d.rectangle([hx + 10, hy + 5, hx + 13, hy + 10], fill=CUP)
+    d.line([(hx + 10, hy + 10), (hx + 8, hy + 12), (hx + 4, hy + 12)], fill=BAND)  # brazo del micrófono
+    punto(d, hx + 3, hy + 12, (255, 60, 60) if (t // 3) % 2 else (150, 30, 30))
 
 def corbata(d, t, hx, hy):
-    patron(d, hx - 2, hy + 15, [".kkk.", "..r..", ".rrr.", ".rrr.", ".rro.", "..o.."], {"k": (120, 10, 20), "r": ROJO, "o": (120, 10, 20)})
+    patron(d, hx - 2, hy + 17, [".kkk.", "..r..", ".rrr.", ".rrr.", ".rro.", "..o.."], {"k": (120, 10, 20), "r": ROJO, "o": (120, 10, 20)})
 
 def bateria(d, t, hx, hy):
-    patron(d, 31, 2, ["gggggggg.", "g......gg", "g......gg", "gggggggg."], {"g": (170, 170, 180)})
+    patron(d, 41, 2, ["gggggggg.", "g......gg", "g......gg", "gggggggg."], {"g": (170, 170, 180)})
     if (t // 3) % 2:
-        d.rectangle([32, 3, 32, 4], fill=(255, 70, 70))
+        d.rectangle([42, 3, 42, 4], fill=(255, 70, 70))
 
 def rayo(d, t, hx, hy):
     if (t // 3) % 2:
-        patron(d, 32, 1, ["..XX", ".XX.", "XXXX", ".XX.", "XX..", "X..."], {"X": AMAR})
+        patron(d, 43, 1, ["..XX", ".XX.", "XXXX", ".XX.", "XX..", "X..."], {"X": AMAR})
 
 def sudor(d, t, hx, hy):
     GOTA = (150, 220, 255)
-    for x, fase in ((hx - 11, 0), (hx + 11, 3)):
+    for x, fase in ((hx - 13, 0), (hx + 13, 3)):
         y = hy + 3 + (t + fase) % 6
         punto(d, x, y, GOTA); punto(d, x, y + 1, GOTA); punto(d, x - 1, y + 1, GOTA)
 
@@ -334,7 +332,7 @@ def calor(d, t, hx, hy):
 
 def pregunta(d, t, hx, hy):
     if (t // 4) % 2:
-        patron(d, 32, 1, [".XX.", "X..X", "...X", "..X.", ".X..", "....", ".X.."], {"X": BLANCO})
+        patron(d, 43, 1, [".XX.", "X..X", "...X", "..X.", ".X..", "....", ".X.."], {"X": BLANCO})
 
 def sombrero_bruja(d, t, hx, hy):
     NEG, LILA = (35, 20, 50), (130, 60, 190)
@@ -357,7 +355,7 @@ def gorro_fiesta(d, t, hx, hy):
         if hy + 1 - n >= 0:
             d.rectangle([hx + a, hy + 1 - n, hx + z, hy + 1 - n], fill=CONFETI[n % 5])
     d.rectangle([hx - 1, max(0, hy - 5), hx, max(0, hy - 5) + 1], fill=AMAR)
-    for n, x in enumerate((2, 7, 30, 35, 26, 4, 38)):  # confeti que cae
+    for n, x in enumerate((2, 7, 36, 44, 32, 4, 49)):  # confeti que cae
         punto(d, x, (t + n * 5) % GH, CONFETI[n % 5])
 
 def chupalla(d, t, hx, hy):
@@ -410,9 +408,9 @@ def px(r, x0, y0, filas, colores):
                 r(x0 + dx, y0 + dy, x0 + dx, y0 + dy, colores[ch])
 
 
-# --- Panel de media: a la derecha del gato, 44x20 px (66 pt) con un solo botón de 40x18 px (60 pt).
+# --- Panel de media: a la derecha del gato, 36x20 px (54 pt) con un solo botón de 32x18 px (48 pt; 60 en v1.0).
 # Toque = play/pausa; deslizar a la derecha = siguiente; a la izquierda = anterior.
-PW, BX, BW, BY0, BY1 = 44, 2, 40, 1, H - 2
+PW, BX, BW, BY0, BY1 = 36, 2, 32, 1, H - 2
 ICONOS = {
     "anterior": ["X.....X.X", "X....XX.X", "X...XXXXX", "X..XXXXXX", "X...XXXXX", "X....XX.X", "X.....X.X"],
     "play": ["..X......", "..XXX....", "..XXXXX..", "..XXXXXX.", "..XXXXX..", "..XXX....", "..X......"],
@@ -438,7 +436,7 @@ def cielo(i, fondo, estrella):
     d = ImageDraw.Draw(im)
     r = lambda x0, y0, x1, y1, c: d.rectangle([x0, y0, x1, y1], fill=c)
     k = i % 6
-    for sx, sy in [(4, 2), (21, 17), (37, 1), (12, 10), (29, 6), (42, 12)]:
+    for sx, sy in [(4, 2), (21, 17), (33, 1), (12, 10), (27, 6), (35, 12)]:
         x = (sx - k * 3) % PW
         if k % 2:
             r(x - 1, sy, x + 1, sy, estrella); r(x, sy - 1, x, sy + 1, estrella)

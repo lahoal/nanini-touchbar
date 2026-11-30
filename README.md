@@ -20,7 +20,7 @@ A 12-second loop in the style of JRPG companions: it breathes the whole time, lo
 
 | | State | How it's detected |
 |---|---|---|
-| ![](previews/greeting.gif) | **You're back**: waves its paw for a few seconds | After 5 min without keyboard or mouse, or when the display wakes up |
+| ![](previews/greeting.gif) | **Hello**: waves its paw for a few seconds | After 5 min without keyboard or mouse, when the display wakes up, or when you tap it 3 times |
 | ![](previews/music.gif) | **Music playing**: happy eyes, head bobbing and a paw tapping to the beat | BTT variable `BTTCurrentlyPlaying` |
 | ![](previews/terminal.gif) | **Terminal, editor or dev tool in front**: hacker glasses on a matrix background | `apps.json` → `terminal` |
 | ![](previews/design.gif) | **Design app**: beret | `apps.json` → `diseno`, or a Penpot, Figma or Canva tab |
@@ -48,7 +48,7 @@ Accessories stack: with music playing and a terminal in front, Nanini wears the 
 
 When two things want the same spot, a fixed priority decides (the `POSES` and `ZONAS` tables in `generar.py`, copied as-is into the plugin):
 
-- Pose: asleep (late night or idle) > greeting > music > tired > tongue out > puzzled > facing forward (games, video, camera) > idle
+- Pose: greeting > asleep (late night or idle) > music > tired > tongue out > puzzled > facing forward (games, video, camera) > idle
 - Head: headset > special date > beret > pencil > nightcap
 - Paws and sides: gamepad > popcorn > coffee
 - Top right: question mark > lightning bolt > battery > zzz > notes > bubble
@@ -65,11 +65,11 @@ The same one as nyan-touchbar: a wide button to the right of the cat whose sky a
 - It sends the system media keys, so it controls whatever is playing.
 - When the mood changes, a burst of sparkles crosses the panel to the cat's head.
 
-The widget is 106 pt wide: 40 for the cat and 66 for the panel.
+The widget is 106 pt wide: 52 for the cat (a close-up on its face) and 54 for the panel, with a 48 pt button. Its corners are rounded (8 pt) so it blends into the black of the Touch Bar.
 
 ## Hide a mood with a triple tap
 
-Tap the cat 3 times in a row to hide the decorative moods currently showing (coffee, popcorn, chat bubble and special dates) until their next occurrence. Another triple tap, with nothing to hide, brings them back. Each tap gives a light trackpad haptic; the triple tap gives a strong one with sparkles. Dismissals are saved in `~/Library/Application Support/Nanini/descartados.json`.
+Tap the cat 3 times in a row and it waves at you. The triple tap also hides the decorative moods currently showing (coffee, popcorn, chat bubble and special dates) until their next occurrence. Another triple tap, with nothing to hide, brings them back. Each tap gives a light trackpad haptic; the triple tap gives a strong one with sparkles. Dismissals are saved in `~/Library/Application Support/Nanini/descartados.json`.
 
 ## Which apps trigger each mood
 
@@ -106,7 +106,7 @@ States: `saludo`, `musica`, `terminal`, `diseno`, `escritura`, `chat`, `juegos`,
 
 ## Changing it
 
-- `dibujo.py`: the cat, its poses and accessories, drawn in code (Python 3 + Pillow) on a 40×30 px grid at 2× scale; the media panel on 44×20 at 3×.
+- `dibujo.py`: the cat, its poses and accessories, drawn in code (Python 3 + Pillow) on a 52×30 px grid at 2× scale; the media panel on 36×20 at 3×.
 - `generar.py`: the rules (poses, families, zones), the sprite strips (96 frames for the cat, 12 for the panel) and the `previews/` images. It embeds everything into `Nanini.swift` from `Nanini.swift.in`. Edit the template or the scripts, never `Nanini.swift` directly:
 
 ```bash

@@ -1,23 +1,24 @@
 """Arma Nanini.swift: sprites (de dibujo.py) y reglas de combinación embebidos en la plantilla Nanini.swift.in.
 
-Capas del gato (40x30 pt, tiras de 96 cuadros): fondo_*, gato_<pose>, accesorios. Los accesorios de la cabeza se
+Capas del gato (52x30 pt, tiras de 96 cuadros): fondo_*, gato_<pose>, accesorios. Los accesorios de la cabeza se
 generan una vez por familia de pose (accesorio@familia) para que sigan a la cabeza cuando respira o la gira.
-Panel de media (66x30 pt) y transitorias (destello, ráfaga): tiras de 12 cuadros, como en nyan-touchbar.
+Panel de media (54x30 pt) y transitorias (destello, ráfaga): tiras de 12 cuadros, como en nyan-touchbar.
 Uso: python3 generar.py   (escribe Nanini.swift y previews/; necesita Pillow)
 """
 import base64, io, json, os, re
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 import dibujo as D
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GW, GH, S, N = D.GW, D.GH, D.S, D.N            # gato: 40x30 px, x2, 96 cuadros
-PW, PH, PS, PN = D.PW, D.H, D.PS, D.PN         # panel: 44x20 px, x3, 12 cuadros
-ANCHO = GW + PW * PS // S                      # widget completo en la grilla del gato: 40 + 66 = 106
+GW, GH, S, N = D.GW, D.GH, D.S, D.N            # gato: 52x30 px, x2, 96 cuadros
+PW, PH, PS, PN = D.PW, D.H, D.PS, D.PN         # panel: 36x20 px, x3, 12 cuadros
+ANCHO = GW + PW * PS // S                      # widget completo en la grilla del gato: 52 + 54 = 106
+RADIO = 8                                      # pt: esquinas redondeadas del widget (igual que cornerRadius en el plugin)
 
 # ------------------------------------------------------------------ reglas (se copian tal cual al plugin)
-# Pose del gato: la primera regla con un estado activo gana.
-POSES = [(["noche", "inactivo"], "dormido"), (["saludo"], "saludo"), (["musica"], "musica"),
+# Pose del gato: la primera regla con un estado activo gana. El saludo va primero: si lo despiertas, te saluda.
+POSES = [(["saludo"], "saludo"), (["noche", "inactivo"], "dormido"), (["musica"], "musica"),
          (["bateria_baja"], "cansado"), (["caliente"], "lengua"), (["sin_red"], "confundido"),
          (["juegos", "video", "videollamada"], "frente"), ([], "idle")]
 # Cómo se mueve la cabeza en cada pose: los accesorios anclados se dibujan para esa familia.
@@ -42,10 +43,10 @@ ZONAS = [
 ACCESORIOS = {  # nombre → función (d, t, hx, hy)
     "audifonos": D.audifonos, "sombrero_bruja": D.sombrero_bruja, "gorro_navidad": D.gorro_navidad,
     "chupalla": D.chupalla, "gorro_fiesta": D.gorro_fiesta, "boina": D.boina, "lapiz": D.lapiz,
-    "gorro_noche": lambda d, t, hx, hy: D.gorro(d, hx, hy), "lentes": lambda d, t, hx, hy: D.lentes(d, t, hx, hy, hy + 3, 6, 5),
+    "gorro_noche": lambda d, t, hx, hy: D.gorro(d, hx, hy), "lentes": lambda d, t, hx, hy: D.lentes(d, t, hx, hy, hy + 4, 7, 6),
     "corbata": D.corbata, "control": D.control, "sudor": D.sudor, "calor": D.calor,
-    "palomitas": D.palomitas, "cafe": lambda d, t, hx, hy: D.cafe(d, t, 1), "pregunta": D.pregunta, "rayo": D.rayo,
-    "bateria": D.bateria, "zzz": lambda d, t, hx, hy: D.zzz(d, t, 29), "notas": D.notas, "globo": D.globo,
+    "palomitas": D.palomitas, "cafe": lambda d, t, hx, hy: D.cafe(d, t, 44), "pregunta": D.pregunta, "rayo": D.rayo,
+    "bateria": D.bateria, "zzz": lambda d, t, hx, hy: D.zzz(d, t, 39), "notas": D.notas, "globo": D.globo,
 }
 ANCLADOS = {"audifonos", "sombrero_bruja", "gorro_navidad", "chupalla", "gorro_fiesta", "boina", "lapiz",
             "gorro_noche", "lentes", "corbata", "control", "sudor", "calor"}
@@ -73,7 +74,7 @@ assert len(IDLE) == N
 
 
 def ancla(p):
-    return 17 + p["giro"], 4 + p["bob"]  # igual que sentado(): hx = cx + giro, hy = 4 + bob
+    return D.CX + p["giro"], 4 + p["bob"]  # igual que sentado(): hx = cx + giro, hy = 4 + bob
 
 
 def capa_gato(pose):
@@ -93,7 +94,7 @@ def capa_accesorio(nombre, fam):
 
 
 def destello(i):
-    im = D.capa(); D.destello(ImageDraw.Draw(im), i, 17, 4)
+    im = D.capa(); D.destello(ImageDraw.Draw(im), i, D.CX, 4)
     return im
 
 
@@ -105,11 +106,11 @@ def rafaga(i):
     for n in range(26):
         y0, v = (n * 7) % GH, 8 + (n * 3) % 6
         x = ANCHO - 1 - (i - n % 4) * v
-        y = round(y0 + (10 - y0) * min(1, max(0, (ANCHO - x) / (ANCHO - 17))))
-        if 17 <= x < ANCHO and i >= n % 4:
+        y = round(y0 + (10 - y0) * min(1, max(0, (ANCHO - x) / (ANCHO - D.CX))))
+        if D.CX <= x < ANCHO and i >= n % 4:
             d.rectangle([x, y, x + 1, y], fill=cols[n % 4])
     if i in (8, 9):
-        d.rectangle([7, 2, 27, 19], outline=(255, 255, 255))
+        d.rectangle([D.CX - 13, 1, D.CX + 13, 22], outline=(255, 255, 255))
     return im
 
 
@@ -157,7 +158,7 @@ VISTAS = {  # archivo → estados
 
 
 def widget(estados, t, extra=()):
-    """El widget completo como en la Touch Bar (106x30 pt), en píxeles reales (212x60)."""
+    """El widget completo como en la Touch Bar (106x30 pt), en píxeles reales (212x60), con las esquinas redondeadas."""
     c = capas_para(estados)
     gato = Image.new("RGBA", (GW * S, GH * S))
     for nombre in c + [x for x in extra if not x.startswith(("rafaga", "toque_", "desliza_"))]:
@@ -172,7 +173,18 @@ def widget(estados, t, extra=()):
     out.paste(gato, (0, 0)); out.paste(pan, (gato.width, 0))
     if "rafaga" in extra:
         out.alpha_composite(rafaga(t % PN).resize(out.size, Image.NEAREST))
+    out.putalpha(ImageChops.multiply(out.split()[3], ESQUINAS))
     return out
+
+
+def esquinas(w, h, r, k=8):
+    """Máscara con esquinas redondeadas y borde suavizado (se dibuja k veces más grande y se achica)."""
+    m = Image.new("L", (w * k, h * k), 0)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, w * k - 1, h * k - 1], r * k, fill=255)
+    return m.resize((w, h), Image.LANCZOS)
+
+
+ESQUINAS = esquinas(ANCHO * S, GH * S, RADIO * S)
 
 
 def lista_swift(reglas, campo="capa"):
@@ -210,7 +222,8 @@ if __name__ == "__main__":
     for k, (nombre, estados) in enumerate(VISTAS.items()):
         total = N if nombre == "normal" else 48
         ms = 62 if "cpu" in estados else 250 if "inactivo" in estados else 125
-        fr = [widget(estados, t).convert("RGB").resize((A, B), Image.NEAREST) for t in range(total)]
+        fr = [Image.alpha_composite(Image.new("RGBA", (ANCHO * S, GH * S), (0, 0, 0, 255)), widget(estados, t))
+              .convert("RGB").resize((A, B), Image.NEAREST) for t in range(total)]
         fr[0].save(os.path.join(HERE, "previews", nombre + ".gif"), save_all=True, append_images=fr[1:], duration=ms, loop=0)
         x, y = (k % 2) * (A + 40), (k // 2) * (B + 40)
         lam.paste(fr[4], (x, y)); d.text((x, y + B + 6), nombre, fill=(230, 230, 230), font=fuente)
